@@ -323,100 +323,58 @@ extension BaseSuite {
       }
     }
 
-    // NB: A nested column group cannot currently be assigned as a whole value, though its members
-    //     can be assigned individually.
     @Test func `assigning a nested column group as a value`() async {
-      await assertCompilation {
-        """
-        @Selection struct Coordinate {
-          var latitude = 0.0
-          var longitude = 0.0
+      await withKnownIssue("A nested column group cannot be assigned as a whole value.") {
+        await assertCompilation(record: .never) {
+          """
+          @Selection struct Coordinate {
+            var latitude = 0.0
+            var longitude = 0.0
+          }
+          @Selection struct Address {
+            var street = ""
+            var coordinate: Coordinate
+          }
+          @Table struct Person {
+            let id: Int
+            var address: Address
+          }
+          _ = Person.update { $0.address.coordinate.latitude = 1 }
+          _ = Person.update { $0.address.coordinate = Coordinate() }
+          """
+        } diagnostics: {
+          ""
         }
-        @Selection struct Address {
-          var street = ""
-          var coordinate: Coordinate
-        }
-        @Table struct Person {
-          let id: Int
-          var address: Address
-        }
-        _ = Person.update { $0.address.coordinate.latitude = 1 }
-        _ = Person.update { $0.address.coordinate = Coordinate() }
-        """
-      } diagnostics: {
-        """
-        import StructuredQueriesSQLite
-
-        @Selection struct Coordinate {
-          var latitude = 0.0
-          var longitude = 0.0
-        }
-        @Selection struct Address {
-          var street = ""
-          var coordinate: Coordinate
-        }
-        @Table struct Person {
-          let id: Int
-          var address: Address
-        }
-        _ = Person.update { $0.address.coordinate.latitude = 1 }
-        _ = Person.update { $0.address.coordinate = Coordinate() }
-                            ˄
-                            ╰─ error: getter for 'subscript(dynamicMember:)' is unavailable: Use '#bind' to explicitly wrap this value in a query expression: '$0.column = #bind(value)'
-        """
       }
     }
 
-    // NB: Columns in a column group cannot currently be mutated using compound assignment.
     @Test func `compound assignment in a column group`() async {
-      await assertCompilation {
-        """
-        @Selection struct Coordinate {
-          var latitude = 0.0
-          var longitude = 0.0
+      await withKnownIssue(
+        "Columns in a column group cannot be mutated using compound assignment."
+      ) {
+        await assertCompilation(record: .never) {
+          """
+          @Selection struct Coordinate {
+            var latitude = 0.0
+            var longitude = 0.0
+          }
+          @Selection struct Address {
+            var street = ""
+            var coordinate: Coordinate
+          }
+          @Table struct Person {
+            let id: Int
+            var address: Address
+            var name = ""
+          }
+          _ = Person.update { $0.name += "!" }
+          _ = Person.update { $0.address.street += "!" }
+          _ = Person.update { $0.address.street = $0.address.street + "!" }
+          _ = Person.update { $0.address.coordinate.latitude += 1 }
+          """
+        } diagnostics: {
+          ""
         }
-        @Selection struct Address {
-          var street = ""
-          var coordinate: Coordinate
-        }
-        @Table struct Person {
-          let id: Int
-          var address: Address
-          var name = ""
-        }
-        _ = Person.update { $0.name += "!" }
-        _ = Person.update { $0.address.street += "!" }
-        _ = Person.update { $0.address.street = $0.address.street + "!" }
-        _ = Person.update { $0.address.coordinate.latitude += 1 }
-        """
-      } diagnostics: {
-        """
-        import StructuredQueriesSQLite
-
-        @Selection struct Coordinate {
-          var latitude = 0.0
-          var longitude = 0.0
-        }
-        @Selection struct Address {
-          var street = ""
-          var coordinate: Coordinate
-        }
-        @Table struct Person {
-          let id: Int
-          var address: Address
-          var name = ""
-        }
-        _ = Person.update { $0.name += "!" }
-        _ = Person.update { $0.address.street += "!" }
-                            ˄
-                            ╰─ error: getter for 'subscript(dynamicMember:)' is unavailable: Use '#bind' to explicitly wrap this value in a query expression: '$0.column = #bind(value)'
-        _ = Person.update { $0.address.street = $0.address.street + "!" }
-                                                ˄
-                                                ╰─ error: getter for 'subscript(dynamicMember:)' is unavailable: Use '#bind' to explicitly wrap this value in a query expression: '$0.column = #bind(value)'
-        _ = Person.update { $0.address.coordinate.latitude += 1 }
-                            ˄
-                            ╰─ error: getter for 'subscript(dynamicMember:)' is unavailable: Use '#bind' to explicitly wrap this value in a query expression: '$0.column = #bind(value)'
-        """
       }
     }
 
@@ -602,50 +560,51 @@ extension BaseSuite {
         }
       }
 
-      // NB: This does not currently surface the "Assign the entire case" diagnostic that an enum
-      //     table's case does.
       @Test func `assigning a member of a nested enum's case`() async {
-        await assertCompilation {
-          """
-          import Foundation
-          @Table struct Attachment {
-            let id: Int
-            var kind: Kind
+        await withKnownIssue(
+          "A nested enum does not surface the 'Assign the entire case' diagnostic."
+        ) {
+          await assertCompilation(record: .never) {
+            """
+            import Foundation
+            @Table struct Attachment {
+              let id: Int
+              var kind: Kind
 
-            @Selection enum Kind {
-              case image(Image)
-              case note(String)
+              @Selection enum Kind {
+                case image(Image)
+                case note(String)
+              }
+              @Selection struct Image {
+                var caption = ""
+                var url: URL
+              }
             }
-            @Selection struct Image {
-              var caption = ""
-              var url: URL
+            _ = Attachment.update { $0.kind.image.caption = "Blob" }
+            """
+          } diagnostics: {
+            """
+            import StructuredQueriesSQLite
+
+            import Foundation
+            @Table struct Attachment {
+              let id: Int
+              var kind: Kind
+
+              @Selection enum Kind {
+                case image(Image)
+                case note(String)
+              }
+              @Selection struct Image {
+                var caption = ""
+                var url: URL
+              }
             }
+            _ = Attachment.update { $0.kind.image.caption = "Blob" }
+                                    ˄
+                                    ╰─ error: 'subscript(dynamicMember:)' is unavailable: Assign the entire case, instead: '$0.enum = .case(value)'
+            """
           }
-          _ = Attachment.update { $0.kind.image.caption = "Blob" }
-          """
-        } diagnostics: {
-          """
-          import StructuredQueriesSQLite
-
-          import Foundation
-          @Table struct Attachment {
-            let id: Int
-            var kind: Kind
-
-            @Selection enum Kind {
-              case image(Image)
-              case note(String)
-            }
-            @Selection struct Image {
-              var caption = ""
-              var url: URL
-            }
-          }
-          _ = Attachment.update { $0.kind.image.caption = "Blob" }
-                                  ˄
-                                  ╰─ error: getter for 'subscript(dynamicMember:)' is unavailable
-                                  ╰─ error: getter for 'subscript(dynamicMember:)' is unavailable: Use '#bind' to explicitly wrap this value in a query expression: '$0.column = #bind(value)'
-          """
         }
       }
 

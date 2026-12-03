@@ -33,34 +33,24 @@ extension BaseSuite {
       }
     }
 
-    // NB: Inferring an optional type from context currently resolves to the deprecated overload.
     @Test func `casting optional to an inferred optional type`() async {
-      await assertCompilation {
-        """
-        @Table struct Reminder {
-          let id: Int
-          var priority: Int?
+      await withKnownIssue(
+        "Inferring an optional type from context resolves to the deprecated overload."
+      ) {
+        await assertCompilation(record: .never) {
+          """
+          @Table struct Reminder {
+            let id: Int
+            var priority: Int?
+          }
+          func optional(_: some QueryExpression<String?>) {}
+          optional(Reminder.columns.priority.cast())
+          optional(Reminder.columns.priority.cast(as: String.self))
+          optional(Reminder.columns.priority.cast(as: String?.self))
+          """
+        } diagnostics: {
+          ""
         }
-        func optional(_: some QueryExpression<String?>) {}
-        optional(Reminder.columns.priority.cast())
-        optional(Reminder.columns.priority.cast(as: String.self))
-        optional(Reminder.columns.priority.cast(as: String?.self))
-        """
-      } diagnostics: {
-        """
-        import StructuredQueriesSQLite
-
-        @Table struct Reminder {
-          let id: Int
-          var priority: Int?
-        }
-        func optional(_: some QueryExpression<String?>) {}
-        optional(Reminder.columns.priority.cast())
-                                           ˄
-                                           ╰─ warning: 'cast(as:)' is deprecated: Cast optional to non-optional produces invalid query expression [#DeprecatedDeclaration]
-        optional(Reminder.columns.priority.cast(as: String.self))
-        optional(Reminder.columns.priority.cast(as: String?.self))
-        """
       }
     }
 

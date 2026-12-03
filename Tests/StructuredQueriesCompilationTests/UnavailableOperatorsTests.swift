@@ -263,41 +263,6 @@ extension BaseSuite {
       }
     }
 
-    // NB: Unlike 'is', 'isNot' cannot currently be given a non-'nil' expression.
-    @Test func `isNot with a non-nil value`() async {
-      await assertCompilation {
-        """
-        @Table struct Reminder {
-          let id: Int
-          var parentID: Int?
-          var priority: Int?
-        }
-        _ = Reminder.where { $0.id.is($0.parentID) }
-        _ = Reminder.where { $0.id.isNot($0.parentID) }
-        _ = Reminder.where { $0.priority.is(3) }
-        _ = Reminder.where { $0.priority.isNot(3) }
-        """
-      } diagnostics: {
-        """
-        import StructuredQueriesSQLite
-
-        @Table struct Reminder {
-          let id: Int
-          var parentID: Int?
-          var priority: Int?
-        }
-        _ = Reminder.where { $0.id.is($0.parentID) }
-        _ = Reminder.where { $0.id.isNot($0.parentID) }
-                                   ˄
-                                   ╰─ error: generic parameter 'Other' could not be inferred
-        _ = Reminder.where { $0.priority.is(3) }
-        _ = Reminder.where { $0.priority.isNot(3) }
-                                         ˄
-                                         ╰─ error: instance method 'isNot' requires the types 'TableColumn<Reminder.TableColumns.QueryValue, Int?>.QueryValue' (aka 'Optional<Int>') and 'Int' be equivalent
-        """
-      }
-    }
-
     @Test func `eq, neq, is, and isNot compile cleanly`() async {
       await assertCompilation {
         """
@@ -315,7 +280,9 @@ extension BaseSuite {
         _ = Reminder.where { $0.id.eq(1) }
         _ = Reminder.where { $0.id.neq(1) }
         _ = Reminder.where { $0.id.is($0.parentID) }
+        _ = Reminder.where { $0.id.isNot($0.parentID) }
         _ = Reminder.where { $0.priority.is(3) }
+        _ = Reminder.where { $0.priority.isNot(3) }
         _ = Reminder.where { $0.priority.is(nil) }
         _ = Reminder.where { $0.priority.isNot(nil) }
         _ = Reminder.where { $0.parentID.eq($0.priority) }

@@ -81,48 +81,29 @@ extension BaseSuite {
       }
     }
 
-    // NB: There is currently no overload for a single join with no selected columns.
     @Test func `chaining a static helper that joins a single table`() async {
-      await assertCompilation {
-        """
-        @Table struct RemindersList {
-          let id: Int
-        }
-        @Table struct Reminder {
-          let id: Int
-          var remindersListID: Int
+      await withKnownIssue("There is no overload for a single join with no selected columns.") {
+        await assertCompilation(record: .never) {
+          """
+          @Table struct RemindersList {
+            let id: Int
+          }
+          @Table struct Reminder {
+            let id: Int
+            var remindersListID: Int
 
-          static let withList = Self
-            .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
-          static let withLists = Self
-            .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
-            .join(RemindersList.all) { $0.remindersListID.eq($2.id) }
+            static let withList = Self
+              .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+            static let withLists = Self
+              .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+              .join(RemindersList.all) { $0.remindersListID.eq($2.id) }
+          }
+          _ = Reminder.limit(1).withList
+          _ = Reminder.limit(1).withLists
+          """
+        } diagnostics: {
+          ""
         }
-        _ = Reminder.limit(1).withList
-        _ = Reminder.limit(1).withLists
-        """
-      } diagnostics: {
-        """
-        import StructuredQueriesSQLite
-
-        @Table struct RemindersList {
-          let id: Int
-        }
-        @Table struct Reminder {
-          let id: Int
-          var remindersListID: Int
-
-          static let withList = Self
-            .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
-          static let withLists = Self
-            .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
-            .join(RemindersList.all) { $0.remindersListID.eq($2.id) }
-        }
-        _ = Reminder.limit(1).withList
-            ˄
-            ╰─ error: 'subscript(dynamicMember:)' is unavailable: No overload is available for this many columns/joins. To request more overloads, please file a GitHub issue that describes your use case: https://github.com/pointfreeco/swift-structured-queries
-        _ = Reminder.limit(1).withLists
-        """
       }
     }
 

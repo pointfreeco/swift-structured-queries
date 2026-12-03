@@ -99,38 +99,41 @@ extension BaseSuite {
       }
     }
 
-    // NB: The deprecated closure-based overloads are currently ambiguous for a single join.
     @Test func `limit with an offset closure in a single join`() async {
-      await assertCompilation {
-        """
-        @Table struct RemindersList {
-          let id: Int
-        }
-        @Table struct Reminder {
-          let id: Int
-          var remindersListID: Int
-        }
-        _ = Reminder
-          .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
-          .limit({ _, _ in 1 }, offset: { _, _ in 2 })
-        """
-      } diagnostics: {
-        """
-        import StructuredQueriesSQLite
+      await withKnownIssue(
+        "The deprecated closure-based overloads are ambiguous for a single join."
+      ) {
+        await assertCompilation(record: .never) {
+          """
+          @Table struct RemindersList {
+            let id: Int
+          }
+          @Table struct Reminder {
+            let id: Int
+            var remindersListID: Int
+          }
+          _ = Reminder
+            .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+            .limit({ _, _ in 1 }, offset: { _, _ in 2 })
+          """
+        } diagnostics: {
+          """
+          import StructuredQueriesSQLite
 
-        @Table struct RemindersList {
-          let id: Int
+          @Table struct RemindersList {
+            let id: Int
+          }
+          @Table struct Reminder {
+            let id: Int
+            var remindersListID: Int
+          }
+          _ = Reminder
+            .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+            .limit({ _, _ in 1 }, offset: { _, _ in 2 })
+             ˄
+             ╰─ warning: 'limit(_:offset:)' is deprecated: Use 'limit(_:)' and 'offset(_:)', instead. [#DeprecatedDeclaration]
+          """
         }
-        @Table struct Reminder {
-          let id: Int
-          var remindersListID: Int
-        }
-        _ = Reminder
-          .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
-          .limit({ _, _ in 1 }, offset: { _, _ in 2 })
-           ˄
-           ╰─ error: ambiguous use of 'limit(_:offset:)'
-        """
       }
     }
 

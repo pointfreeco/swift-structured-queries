@@ -53,7 +53,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   /// - Parameter other: An expression to compare this one to.
   /// - Returns: A predicate expression.
   public func isNot<Other: QueryRepresentable>(
-    _ other: some QueryExpression<QueryValue._Optionalized>
+    _ other: some QueryExpression<Other>
   ) -> some QueryExpression<Bool>
   where QueryValue._Optionalized.Wrapped == Other._Optionalized.Wrapped {
     BinaryOperator(lhs: self, operator: "IS NOT", rhs: other)

@@ -87,25 +87,43 @@ extension BaseSuite {
       }
     }
 
-    // NB: A generated column is not currently rejected from an insert's column list.
-    @Test func `inserting a generated column compiles cleanly`() async {
-      await assertCompilation {
-        """
-        @Table struct Event {
-          let id: Int
-          var duration = 0
-          var startAt = 0
-          @Column(generated: .stored)
-          let endAt: Int
+    @Test func `inserting a generated column`() async {
+      await withKnownIssue("A generated column is not rejected from an insert's column list.") {
+        await assertCompilation(record: .never) {
+          """
+          @Table struct Event {
+            let id: Int
+            var duration = 0
+            var startAt = 0
+            @Column(generated: .stored)
+            let endAt: Int
+          }
+          _ = Event.insert {
+            ($0.startAt, $0.endAt)
+          } values: {
+            (1, 2)
+          }
+          """
+        } diagnostics: {
+          """
+          import StructuredQueriesSQLite
+
+          @Table struct Event {
+            let id: Int
+            var duration = 0
+            var startAt = 0
+            @Column(generated: .stored)
+            let endAt: Int
+          }
+          _ = Event.insert {
+                    ˄
+                    ╰─ error: static method 'insert(_:values:onConflictDoUpdate:where:)' requires that 'GeneratedColumn<Event.TableColumns.QueryValue, Int>' (aka 'GeneratedColumn<Event, Int>') conform to '_WritableTableColumnExpression'
+            ($0.startAt, $0.endAt)
+          } values: {
+            (1, 2)
+          }
+          """
         }
-        _ = Event.insert {
-          ($0.startAt, $0.endAt)
-        } values: {
-          (1, 2)
-        }
-        """
-      } diagnostics: {
-        ""
       }
     }
   }
