@@ -35,6 +35,39 @@ extension SnapshotTests {
       }
     }
 
+    @Test func isAndIsNot() {
+      assertInlineSnapshot(of: Row.columns.c.is(Row.columns.a), as: .sql) {
+        """
+        ("rows"."c") IS ("rows"."a")
+        """
+      }
+      assertInlineSnapshot(of: Row.columns.c.isNot(Row.columns.a), as: .sql) {
+        """
+        ("rows"."c") IS NOT ("rows"."a")
+        """
+      }
+      assertInlineSnapshot(of: Row.columns.a.is(1), as: .sql) {
+        """
+        ("rows"."a") IS (1)
+        """
+      }
+      assertInlineSnapshot(of: Row.columns.a.isNot(1), as: .sql) {
+        """
+        ("rows"."a") IS NOT (1)
+        """
+      }
+      assertInlineSnapshot(of: Row.columns.a.is(nil), as: .sql) {
+        """
+        ("rows"."a") IS (NULL)
+        """
+      }
+      assertInlineSnapshot(of: Row.columns.a.isNot(nil), as: .sql) {
+        """
+        ("rows"."a") IS NOT (NULL)
+        """
+      }
+    }
+
     @Test func logic() {
       assertInlineSnapshot(of: Row.columns.bool && Row.columns.bool, as: .sql) {
         """
