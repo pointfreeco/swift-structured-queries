@@ -239,3 +239,243 @@ private func joinedStatements() {
     by: { $1.title }
   )
 }
+
+// NB: 'eq', 'neq', 'is', and 'isNot' are the supported replacements for '==' and '!='
+private enum EqualityOperators {
+  @Table struct RemindersList {
+    let id: Int
+  }
+  @Table struct Reminder {
+    let id: Int
+    var parentID: Int?
+    var priority: Int?
+    var remindersListID: Int
+  }
+  static func equalityOperators() {
+    _ = Reminder.join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+    _ = Reminder.join(RemindersList.all) { $0.remindersListID.neq($1.id) }
+    _ = Reminder.where { $0.id.eq(1) }
+    _ = Reminder.where { $0.id.neq(1) }
+    _ = Reminder.where { $0.id.is($0.parentID) }
+    _ = Reminder.where { $0.id.isNot($0.parentID) }
+    _ = Reminder.where { $0.priority.is(3) }
+    _ = Reminder.where { $0.priority.isNot(3) }
+    _ = Reminder.where { $0.priority.is(nil) }
+    _ = Reminder.where { $0.priority.isNot(nil) }
+    _ = Reminder.where { $0.parentID.eq($0.priority) }
+    _ = Reminder.where { $0.parentID.neq($0.priority) }
+  }
+}
+
+// NB: '#bind' and column group assignments in an update
+private enum ColumnGroupUpdates {
+  @Selection struct Coordinate {
+    var latitude = 0.0
+    var longitude = 0.0
+  }
+  @Selection struct Address {
+    var street = ""
+    var coordinate: Coordinate
+    @Column(as: UUID.UppercasedRepresentation.self)
+    var token: UUID
+  }
+  @Table struct Person {
+    let id: Int
+    var address: Address
+    var previousAddress: Address?
+    @Column(as: [String].JSONRepresentation.self)
+    var tags: [String] = []
+    @Column(as: UUID.UppercasedRepresentation.self)
+    var token: UUID
+  }
+  static func columnGroupUpdates() {
+    let address = Address(street: "", coordinate: Coordinate(), token: UUID())
+    _ = Person.update { $0.tags = #bind(["home"]) }
+    _ = Person.update { $0.token = #bind(UUID()) }
+    _ = Person.update { $0.address = address }
+    _ = Person.update { $0.previousAddress = address }
+    _ = Person.update { $0.previousAddress = nil }
+    _ = Person.update { $0.address.street = "1 Infinite Loop" }
+    _ = Person.update { $0.address.street = $0.address.street.upper() }
+    _ = Person.update { $0.address.token = #bind(UUID()) }
+    _ = Person.update { $0.address.coordinate.latitude = 1 }
+  }
+}
+
+#if CasePaths
+  // NB: Entire enum cases can be assigned in an update
+  private enum EnumCaseUpdates {
+    @Selection struct Image {
+      var caption = ""
+      var url: URL
+    }
+    @Table enum Attachment {
+      case image(Image)
+      case link(URL)
+      case note(String)
+      @Column(as: Date.UnixTimeRepresentation.self)
+      case timestamp(Date)
+    }
+    @Table struct Message {
+      let id: Int
+      var attachment: Attachment
+    }
+    static func enumCaseUpdates() {
+      let url = URL(fileURLWithPath: "/")
+      _ = Attachment.update { $0.image = Image(url: url) }
+      _ = Attachment.update { $0.link = url }
+      _ = Attachment.update { $0.note = "Hello" }
+      _ = Attachment.update { $0.timestamp = #bind(Date()) }
+      _ = Message.update { $0.attachment = .note("Hello") }
+      _ = Message.update { $0.attachment.image = Image(url: url) }
+      _ = Message.update { $0.attachment.link = #bind(url) }
+      _ = Message.update { $0.attachment.note = "Hello" }
+      _ = Message.update { $0.attachment.timestamp = #bind(Date()) }
+    }
+  }
+#endif
+
+// NB: Static helpers can be chained onto a 'Select' with supported columns and joins
+private enum SelectStaticHelpers {
+  @Table struct RemindersList {
+    let id: Int
+  }
+  @Table struct Reminder {
+    let id: Int
+    var isCompleted = false
+    var notes = ""
+    var position = 0
+    var remindersListID: Int
+
+    static let incomplete = Self.where { !$0.isCompleted }
+    static let summary = Self.select {
+      ($0.id, $0.isCompleted, $0.notes, $0.position)
+    }
+    static let listID =
+      Self
+      .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+      .select { _, remindersList in remindersList.id }
+    static let withLists =
+      Self
+      .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+      .join(RemindersList.all) { $0.remindersListID.eq($2.id) }
+    static let summaryWithLists =
+      Self
+      .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+      .join(RemindersList.all) { $0.remindersListID.eq($2.id) }
+      .select { reminder, _, _ in
+        (reminder.id, reminder.isCompleted, reminder.notes, reminder.position)
+      }
+  }
+  static func selectStaticHelpers() {
+    _ = Reminder.limit(1).incomplete
+    _ = Reminder.limit(1).summary
+    _ = Reminder.limit(1).listID
+    _ = Reminder.limit(1).withLists
+    _ = Reminder.limit(1).summaryWithLists
+    _ = Reminder.limit(1).incomplete.summary
+    _ = Reminder.limit(1).summary.incomplete
+    _ = Reminder.limit(1).summary.summary
+    _ = Reminder.limit(1).withLists.withLists
+  }
+}
+
+// NB: Static helpers can be chained onto a 'Where' with any number of columns and joins
+private enum WhereStaticHelpers {
+  @Table struct RemindersList {
+    let id: Int
+  }
+  @Table struct Reminder {
+    let id: Int
+    var isCompleted = false
+    var notes = ""
+    var position = 0
+    var priority: Int?
+    var remindersListID: Int
+
+    static let incomplete = Self.where { !$0.isCompleted }
+    static let summary = Self.select {
+      ($0.id, $0.isCompleted, $0.notes, $0.position, $0.priority)
+    }
+    static let withList =
+      Self
+      .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+    static let withLists =
+      Self
+      .join(RemindersList.all) { $0.remindersListID.eq($1.id) }
+      .join(RemindersList.all) { $0.remindersListID.eq($2.id) }
+      .join(RemindersList.all) { $0.remindersListID.eq($3.id) }
+  }
+  static func whereStaticHelpers() {
+    _ = Reminder.all.summary
+    _ = Reminder.all.withList
+    _ = Reminder.all.withLists
+    _ = Reminder.incomplete.summary
+    _ = Reminder.where(\.isCompleted).incomplete
+    _ = Reminder.where(\.isCompleted).summary
+    _ = Reminder.where(\.isCompleted).withList
+    _ = Reminder.where(\.isCompleted).withLists
+  }
+}
+
+// NB: Casting to a different type is not deprecated
+private enum Casts {
+  @Table struct Reminder {
+    let id: Int
+    var priority: Int?
+    var title = ""
+  }
+  static func casts() {
+    _ = Reminder.select { $0.id.cast(as: String.self) }
+    _ = Reminder.select { $0.id.cast(as: String?.self) }
+    _ = Reminder.select { $0.title.cast(as: Int.self) }
+    _ = Reminder.select { $0.priority.cast(as: String.self) }
+    _ = Reminder.select { $0.priority.cast(as: String?.self) }
+    _ = Reminder.select { $0.priority.cast(as: Double.self).avg() }
+    _ = Reminder.where { $0.title.cast().eq($0.id) }
+  }
+}
+
+// NB: The replacements for deprecated APIs
+private enum DeprecationReplacements {
+  @Table struct RemindersList {
+    let id: Int
+    var title = ""
+  }
+  @Table struct Reminder {
+    let id: Int
+    var isCompleted = false
+    var remindersListID: Int
+    var title = ""
+    var updatedAt: Date?
+  }
+  static func deprecationReplacements() {
+    let reminder = Reminder(id: 1, remindersListID: 1)
+    let draft = Reminder.Draft(remindersListID: 1)
+    let name = "Blob"
+    _ = Select(1)
+    _ = Select(1, "Hello")
+    _ = Reminder.limit(1).offset(2)
+    _ = Reminder.where(\.isCompleted).limit(1).offset(2)
+    _ = Reminder.where { $0.title.like("Get%") }
+    _ = Reminder.where { $0.id.in([1, 2, 3]) }
+    _ = Reminder.where { $0.id.between(1, and: 3) }
+    _ = Reminder.where { $0.remindersListID.in(RemindersList.select(\.id)) }
+    _ = Reminder.select { $0.title.length() }
+    _ = Reminder.select { $0.title.count() }
+    let _: QueryFragment = "SELECT \(bind: name)"
+    let _: QueryFragment = "SELECT \(raw: name)"
+    _ = Reminder.insert { reminder }
+    _ = Reminder.insert { [reminder] }
+    _ = Reminder.insert { draft }
+    _ = Reminder.upsert { draft }
+    _ = Reminder.insert {
+      reminder
+    } onConflictDoUpdate: {
+      $0.title = ""
+    }
+    _ = Reminder.createTemporaryTrigger(after: .insert(touch: \.updatedAt))
+    _ = Reminder.createTemporaryTrigger(after: .update(touch: \.updatedAt))
+    _ = Reminder.Draft.SourceTable.self
+  }
+}

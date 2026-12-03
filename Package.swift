@@ -181,18 +181,10 @@ let package = Package(
         "StructuredQueriesSQLite",
         "StructuredQueriesTestSupport",
         "_StructuredQueriesSQLite",
+        .product(name: "CompilationTesting", package: "swift-compilation-testing"),
         .product(name: "CustomDump", package: "swift-custom-dump"),
         .product(name: "Dependencies", package: "swift-dependencies"),
         .product(name: "InlineSnapshotTesting", package: "swift-snapshot-testing"),
-      ]
-    ),
-    .testTarget(
-      name: "StructuredQueriesCompilationTests",
-      dependencies: [
-        "StructuredQueries",
-        "StructuredQueriesSQLite",
-        "_StructuredQueriesSQLite",
-        .product(name: "CompilationTesting", package: "swift-compilation-testing"),
       ]
     ),
 
