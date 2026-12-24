@@ -138,6 +138,10 @@ extension [QueryFragment] {
     }
     return joined
   }
+
+  func conjoined() -> QueryFragment {
+    count == 1 ? self[0] : map { "(\($0))" }.joined(separator: " AND ")
+  }
 }
 
 extension QueryFragment: ExpressibleByStringInterpolation {

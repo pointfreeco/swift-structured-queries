@@ -835,7 +835,7 @@ extension Insert: Statement {
         query.append(conflictTargetColumnNames.map { "\(quote: $0)" }.joined(separator: ", "))
         query.append(")\(.newlineOrSpace)")
         if !conflictTargetFilter.isEmpty {
-          query.append("WHERE \(conflictTargetFilter.joined(separator: " AND "))\(.newlineOrSpace)")
+          query.append("WHERE \(conflictTargetFilter.conjoined())\(.newlineOrSpace)")
         }
       }
       query.append("DO ")
@@ -845,7 +845,7 @@ extension Insert: Statement {
       } else {
         query.append("UPDATE \(bind: updates)")
         if !updateFilter.isEmpty {
-          query.append("\(.newlineOrSpace)WHERE \(updateFilter.joined(separator: " AND "))")
+          query.append("\(.newlineOrSpace)WHERE \(updateFilter.conjoined())")
         }
       }
     } else {
@@ -857,7 +857,7 @@ extension Insert: Statement {
     if hasInvalidWhere {
       reportIssue(
         """
-        Insert statement has invalid update 'where': \(updateFilter.joined(separator: " AND "))
+        Insert statement has invalid update 'where': \(updateFilter.conjoined())
 
         \(query)
         """

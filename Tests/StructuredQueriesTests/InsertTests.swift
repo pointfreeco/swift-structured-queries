@@ -917,6 +917,29 @@ extension SnapshotTests {
       }
     }
 
+    @Test func onConflict_whereLoop() {
+      assertQuery(
+        Reminder.insert {
+          Reminder.Draft(remindersListID: 1)
+        } onConflictDoUpdate: { updates, excluded in
+          updates.title = excluded.title
+        } where: { columns, excluded in
+          for priority in [Priority.low, .medium] {
+            columns.priority.eq(priority) || excluded.isFlagged
+          }
+        }
+      ) {
+        """
+        INSERT INTO "reminders"
+        ("id", "assignedUserID", "dueDate", "isCompleted", "isFlagged", "notes", "priority", "remindersListID", "title", "updatedAt")
+        VALUES
+        (NULL, NULL, NULL, 0, 0, '', NULL, 1, '', '2040-02-14 23:31:30.000')
+        ON CONFLICT DO UPDATE SET "title" = "excluded"."title"
+        WHERE ((("reminders"."priority") = (1)) OR ("excluded"."isFlagged")) AND ((("reminders"."priority") = (2)) OR ("excluded"."isFlagged"))
+        """
+      }
+    }
+
     @Test func insertSelectSQL() {
       assertQuery(
         RemindersList.insert {

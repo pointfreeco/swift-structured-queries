@@ -23,7 +23,7 @@ public enum QueryFragmentBuilder<Clause> {
 
 extension QueryFragmentBuilder<Bool> {
   public static func buildArray(_ components: [[QueryFragment]]) -> [QueryFragment] {
-    components.map { $0.joined(separator: " AND ") }
+    components.map { $0.conjoined() }
   }
 
   public static func buildExpression(
