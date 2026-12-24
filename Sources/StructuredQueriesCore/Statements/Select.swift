@@ -1784,9 +1784,9 @@ extension Select where From: Table {
     } else {
       select.where = [
         """
-        (\(select.where.joined(separator: " AND ")) \
+        (\(select.where.conjoined()) \
         OR \
-        \(other.predicates.joined(separator: " AND ")))
+        \(other.predicates.conjoined()))
         """
       ]
     }

@@ -373,9 +373,9 @@ extension Where: SelectStatement {
     var `where` = self
     `where`.predicates = [
       """
-      (\(`where`.predicates.joined(separator: " AND "))) \
+      (\(`where`.predicates.conjoined())) \
       AND \
-      (\(other.predicates.joined(separator: " AND ")))
+      (\(other.predicates.conjoined()))
       """
     ]
     return `where`
@@ -391,9 +391,9 @@ extension Where: SelectStatement {
     var `where` = self
     `where`.predicates = [
       """
-      (\(`where`.predicates.joined(separator: " AND "))) \
+      (\(`where`.predicates.conjoined())) \
       OR \
-      (\(other.predicates.joined(separator: " AND ")))
+      (\(other.predicates.conjoined()))
       """
     ]
     return `where`
@@ -405,7 +405,7 @@ extension Where: SelectStatement {
   public func not() -> Self {
     var `where` = self
     `where`.predicates = [
-      "NOT (\(predicates.isEmpty ? "1" : predicates.joined(separator: " AND ")))"
+      "NOT (\(predicates.isEmpty ? "1" : predicates.conjoined()))"
     ]
     return `where`
   }

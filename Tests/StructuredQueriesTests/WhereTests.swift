@@ -206,6 +206,110 @@ extension SnapshotTests {
       }
     }
 
+    @Test func combineChainedWheres() {
+      let chained = Reminder.where { $0.id.eq(1) || $0.id.eq(2) }
+        .where { $0.id.eq(1) || $0.id.eq(3) }
+      assertQuery(chained.or(Reminder.where { $0.id.eq(4) }).select(\.id)) {
+        """
+        SELECT "reminders"."id"
+        FROM "reminders"
+        WHERE ((((("reminders"."id") = (1)) OR (("reminders"."id") = (2))) AND ((("reminders"."id") = (1)) OR (("reminders"."id") = (3)))) OR (("reminders"."id") = (4)))
+        """
+      } results: {
+        """
+        ┌───┐
+        │ 1 │
+        │ 4 │
+        └───┘
+        """
+      }
+      assertQuery(Reminder.where { $0.id.eq(4) }.or(chained).select(\.id)) {
+        """
+        SELECT "reminders"."id"
+        FROM "reminders"
+        WHERE ((("reminders"."id") = (4)) OR (((("reminders"."id") = (1)) OR (("reminders"."id") = (2))) AND ((("reminders"."id") = (1)) OR (("reminders"."id") = (3)))))
+        """
+      } results: {
+        """
+        ┌───┐
+        │ 4 │
+        │ 1 │
+        └───┘
+        """
+      }
+      assertQuery(chained.asSelect().or(Reminder.where { $0.id.eq(4) }).select(\.id)) {
+        """
+        SELECT "reminders"."id"
+        FROM "reminders"
+        WHERE ((((("reminders"."id") = (1)) OR (("reminders"."id") = (2))) AND ((("reminders"."id") = (1)) OR (("reminders"."id") = (3))) OR ("reminders"."id") = (4)))
+        """
+      } results: {
+        """
+        ┌───┐
+        │ 1 │
+        │ 4 │
+        └───┘
+        """
+      }
+      assertQuery(chained.and(Reminder.where { $0.id.lt(4) }).select(\.id)) {
+        """
+        SELECT "reminders"."id"
+        FROM "reminders"
+        WHERE ((((("reminders"."id") = (1)) OR (("reminders"."id") = (2))) AND ((("reminders"."id") = (1)) OR (("reminders"."id") = (3)))) AND (("reminders"."id") < (4)))
+        """
+      } results: {
+        """
+        ┌───┐
+        │ 1 │
+        └───┘
+        """
+      }
+      assertQuery(chained.not().select(\.id)) {
+        """
+        SELECT "reminders"."id"
+        FROM "reminders"
+        WHERE (NOT (((("reminders"."id") = (1)) OR (("reminders"."id") = (2))) AND ((("reminders"."id") = (1)) OR (("reminders"."id") = (3)))))
+        """
+      } results: {
+        """
+        ┌────┐
+        │ 2  │
+        │ 3  │
+        │ 4  │
+        │ 5  │
+        │ 6  │
+        │ 7  │
+        │ 8  │
+        │ 9  │
+        │ 10 │
+        └────┘
+        """
+      }
+      assertQuery(
+        Reminder
+          .where {
+            for ids in [[2, 3]] {
+              for id in ids {
+                $0.id.eq(1) || $0.id.eq(id)
+              }
+            }
+          }
+          .select(\.id)
+      ) {
+        """
+        SELECT "reminders"."id"
+        FROM "reminders"
+        WHERE (((("reminders"."id") = (1)) OR (("reminders"."id") = (2))) AND ((("reminders"."id") = (1)) OR (("reminders"."id") = (3))))
+        """
+      } results: {
+        """
+        ┌───┐
+        │ 1 │
+        └───┘
+        """
+      }
+    }
+
     @Test func optionalBoolean() throws {
       @Dependency(\.defaultDatabase) var db
       let remindersListIDs = try db.execute(
