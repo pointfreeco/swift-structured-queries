@@ -1339,6 +1339,898 @@ extension SnapshotTests {
       }
     }
 
+    @Test func nonLazyInitializablePrimaryKey() {
+      assertMacro {
+        """
+        @Table("notes_private")
+        struct NotePrivate: Sendable {
+          @Column(primaryKey: true, lazyInitializable: false) let noteID: Note.ID
+          public var isPinned = false
+        }
+        """
+      } expansion: {
+        #"""
+        struct NotePrivate: Sendable {
+          @StructuredQueries.ColumnCheck(Note.ID.self) let noteID: Note.ID
+          @StructuredQueries.ColumnCheck(Swift.Bool.self)
+          public var isPinned = false
+
+          public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition, StructuredQueriesCore.PrimaryKeyedTableDefinition {
+            public typealias QueryValue = NotePrivate
+            public typealias PrimaryKey = Note.ID
+            @StructuredQueries._ColumnDefinition public var noteID = StructuredQueriesCore._TableColumn<QueryValue, Note.ID>.for("noteID", keyPath: \QueryValue.noteID)
+            @StructuredQueries._PrimaryKeyDefault public var primaryKey = StructuredQueriesCore._TableColumn<QueryValue, Note.ID>.for("noteID", keyPath: \QueryValue.noteID)
+            @StructuredQueries._ColumnDefinition public var isPinned = StructuredQueriesCore._TableColumn<QueryValue, Swift.Bool>.for("isPinned", keyPath: \QueryValue.isPinned, default: false)
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+              var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+              allColumns.append(contentsOf: QueryValue.columns.noteID._allColumns)
+              allColumns.append(contentsOf: QueryValue.columns.isPinned._allColumns)
+              return allColumns
+            }
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+              var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+              writableColumns.append(contentsOf: QueryValue.columns.noteID._writableColumns)
+              writableColumns.append(contentsOf: QueryValue.columns.isPinned._writableColumns)
+              return writableColumns
+            }
+            public var queryFragment: QueryFragment {
+              "\(self.noteID), \(self.isPinned)"
+            }
+          }
+
+          public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+            public typealias QueryValue = NotePrivate
+            public let allColumns: [any StructuredQueriesCore.QueryExpression]
+            public init(
+              noteID: some StructuredQueriesCore.QueryExpression<Note.ID>,
+              isPinned: some StructuredQueriesCore.QueryExpression<Swift.Bool> = Swift.Bool(queryOutput: false)
+            ) {
+              var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+              allColumns.append(contentsOf: noteID._allColumns)
+              allColumns.append(contentsOf: isPinned._allColumns)
+              self.allColumns = allColumns
+            }
+          }
+          struct Draft: StructuredQueriesCore.TableDraft, StructuredQueriesCore.PartialSelectStatement {
+            public typealias SourceTable = NotePrivate
+            @StructuredQueries.ColumnCheck(Note.ID.self) var noteID: Note.ID
+            @StructuredQueries.ColumnCheck(Swift.Bool.self)
+            public var isPinned = false
+
+            public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition {
+              public typealias QueryValue = Draft
+              @StructuredQueries._ColumnDefinition public var noteID = StructuredQueriesCore._TableColumn<QueryValue, Note.ID>.for("noteID", keyPath: \QueryValue.noteID)
+              @StructuredQueries._ColumnDefinition public var isPinned = StructuredQueriesCore._TableColumn<QueryValue, Swift.Bool>.for("isPinned", keyPath: \QueryValue.isPinned, default: false)
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+                var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+                allColumns.append(contentsOf: QueryValue.columns.noteID._allColumns)
+                allColumns.append(contentsOf: QueryValue.columns.isPinned._allColumns)
+                return allColumns
+              }
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+                var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+                writableColumns.append(contentsOf: QueryValue.columns.noteID._writableColumns)
+                writableColumns.append(contentsOf: QueryValue.columns.isPinned._writableColumns)
+                return writableColumns
+              }
+              public var queryFragment: QueryFragment {
+                "\(self.noteID), \(self.isPinned)"
+              }
+            }
+
+            public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+              public typealias QueryValue = Draft
+              public let allColumns: [any StructuredQueriesCore.QueryExpression]
+              public init(
+                noteID: some StructuredQueriesCore.QueryExpression<Note.ID>,
+                isPinned: some StructuredQueriesCore.QueryExpression<Swift.Bool> = Swift.Bool(queryOutput: false)
+              ) {
+                var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+                allColumns.append(contentsOf: noteID._allColumns)
+                allColumns.append(contentsOf: isPinned._allColumns)
+                self.allColumns = allColumns
+              }
+            }
+
+            public typealias QueryValue = Self
+
+            public typealias From = Swift.Never
+
+            public nonisolated static var columns: TableColumns {
+              TableColumns()
+            }
+
+            public nonisolated static var _columnWidth: Swift.Int {
+              var columnWidth = 0
+              columnWidth += Note.ID._columnWidth
+              columnWidth += Swift.Bool._columnWidth
+              return columnWidth
+            }
+          }
+
+          public typealias QueryValue = Self
+
+          public typealias From = Swift.Never
+
+          public nonisolated static var columns: TableColumns {
+            TableColumns()
+          }
+
+          public nonisolated static var _columnWidth: Swift.Int {
+            var columnWidth = 0
+            columnWidth += Note.ID._columnWidth
+            columnWidth += Swift.Bool._columnWidth
+            return columnWidth
+          }
+
+          public nonisolated static var tableName: Swift.String {
+            "notes_private"
+          }
+        }
+
+        nonisolated extension Draft {
+          nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let noteID = try decoder.decode(Self.columns.noteID)
+            let isPinned = try decoder.decode(Self.columns.isPinned)
+            guard let noteID else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let isPinned else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.noteID = noteID
+            self.isPinned = isPinned
+          }
+          nonisolated init(_ other: SourceTable) {
+            self.noteID = other.noteID
+            self.isPinned = other.isPinned
+          }
+        }
+
+        nonisolated extension NotePrivate: StructuredQueriesCore.Table, StructuredQueriesCore.PrimaryKeyedTable, StructuredQueriesCore.PartialSelectStatement {
+          public nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let noteID = try decoder.decode(Self.columns.noteID)
+            let isPinned = try decoder.decode(Self.columns.isPinned)
+            guard let noteID else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let isPinned else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.noteID = noteID
+            self.isPinned = isPinned
+          }
+        }
+        """#
+      }
+    }
+
+    @Test func nonLazyInitializableImplicitPrimaryKey() {
+      assertMacro {
+        """
+        @Table
+        struct Note {
+          @Column(lazyInitializable: false)
+          let id: Int
+          var title = ""
+        }
+        """
+      } expansion: {
+        #"""
+        struct Note {
+          @StructuredQueries.ColumnCheck(Int.self)
+          let id: Int
+          @StructuredQueries.ColumnCheck(Swift.String.self)
+          var title = ""
+
+          public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition, StructuredQueriesCore.PrimaryKeyedTableDefinition {
+            public typealias QueryValue = Note
+            public typealias PrimaryKey = Int
+            @StructuredQueries._ColumnDefinition public var id = StructuredQueriesCore._TableColumn<QueryValue, Int>.for("id", keyPath: \QueryValue.id)
+            @StructuredQueries._PrimaryKeyDefault public var primaryKey = StructuredQueriesCore._TableColumn<QueryValue, Int>.for("id", keyPath: \QueryValue.id)
+            @StructuredQueries._ColumnDefinition public var title = StructuredQueriesCore._TableColumn<QueryValue, Swift.String>.for("title", keyPath: \QueryValue.title, default: "")
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+              var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+              allColumns.append(contentsOf: QueryValue.columns.id._allColumns)
+              allColumns.append(contentsOf: QueryValue.columns.title._allColumns)
+              return allColumns
+            }
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+              var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+              writableColumns.append(contentsOf: QueryValue.columns.id._writableColumns)
+              writableColumns.append(contentsOf: QueryValue.columns.title._writableColumns)
+              return writableColumns
+            }
+            public var queryFragment: QueryFragment {
+              "\(self.id), \(self.title)"
+            }
+          }
+
+          public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+            public typealias QueryValue = Note
+            public let allColumns: [any StructuredQueriesCore.QueryExpression]
+            public init(
+              id: some StructuredQueriesCore.QueryExpression<Int>,
+              title: some StructuredQueriesCore.QueryExpression<Swift.String> = Swift.String(queryOutput: "")
+            ) {
+              var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+              allColumns.append(contentsOf: id._allColumns)
+              allColumns.append(contentsOf: title._allColumns)
+              self.allColumns = allColumns
+            }
+          }
+          struct Draft: StructuredQueriesCore.TableDraft, StructuredQueriesCore.PartialSelectStatement {
+            public typealias SourceTable = Note
+            @StructuredQueries.ColumnCheck(Int.self) var id: Int
+            @StructuredQueries.ColumnCheck(Swift.String.self)
+            var title = ""
+
+            public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition {
+              public typealias QueryValue = Draft
+              @StructuredQueries._ColumnDefinition public var id = StructuredQueriesCore._TableColumn<QueryValue, Int>.for("id", keyPath: \QueryValue.id)
+              @StructuredQueries._ColumnDefinition public var title = StructuredQueriesCore._TableColumn<QueryValue, Swift.String>.for("title", keyPath: \QueryValue.title, default: "")
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+                var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+                allColumns.append(contentsOf: QueryValue.columns.id._allColumns)
+                allColumns.append(contentsOf: QueryValue.columns.title._allColumns)
+                return allColumns
+              }
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+                var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+                writableColumns.append(contentsOf: QueryValue.columns.id._writableColumns)
+                writableColumns.append(contentsOf: QueryValue.columns.title._writableColumns)
+                return writableColumns
+              }
+              public var queryFragment: QueryFragment {
+                "\(self.id), \(self.title)"
+              }
+            }
+
+            public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+              public typealias QueryValue = Draft
+              public let allColumns: [any StructuredQueriesCore.QueryExpression]
+              public init(
+                id: some StructuredQueriesCore.QueryExpression<Int>,
+                title: some StructuredQueriesCore.QueryExpression<Swift.String> = Swift.String(queryOutput: "")
+              ) {
+                var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+                allColumns.append(contentsOf: id._allColumns)
+                allColumns.append(contentsOf: title._allColumns)
+                self.allColumns = allColumns
+              }
+            }
+
+            public typealias QueryValue = Self
+
+            public typealias From = Swift.Never
+
+            public nonisolated static var columns: TableColumns {
+              TableColumns()
+            }
+
+            public nonisolated static var _columnWidth: Swift.Int {
+              var columnWidth = 0
+              columnWidth += Int._columnWidth
+              columnWidth += Swift.String._columnWidth
+              return columnWidth
+            }
+          }
+
+          public typealias QueryValue = Self
+
+          public typealias From = Swift.Never
+
+          public nonisolated static var columns: TableColumns {
+            TableColumns()
+          }
+
+          public nonisolated static var _columnWidth: Swift.Int {
+            var columnWidth = 0
+            columnWidth += Int._columnWidth
+            columnWidth += Swift.String._columnWidth
+            return columnWidth
+          }
+
+          public nonisolated static var tableName: Swift.String {
+            "notes"
+          }
+        }
+
+        nonisolated extension Draft {
+          nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let id = try decoder.decode(Self.columns.id)
+            let title = try decoder.decode(Self.columns.title)
+            guard let id else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let title else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.id = id
+            self.title = title
+          }
+          nonisolated init(_ other: SourceTable) {
+            self.id = other.id
+            self.title = other.title
+          }
+        }
+
+        nonisolated extension Note: StructuredQueriesCore.Table, StructuredQueriesCore.PrimaryKeyedTable, StructuredQueriesCore.PartialSelectStatement {
+          public nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let id = try decoder.decode(Self.columns.id)
+            let title = try decoder.decode(Self.columns.title)
+            guard let id else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let title else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.id = id
+            self.title = title
+          }
+        }
+        """#
+      }
+    }
+
+    @Test func nonLazyInitializablePrimaryKeyWithRepresentation() {
+      assertMacro {
+        """
+        @Table
+        struct Event {
+          @Column(primaryKey: true, as: Date.ISO8601Representation.self, lazyInitializable: false)
+          let timestamp: Date
+          var title = ""
+        }
+        """
+      } expansion: {
+        #"""
+        struct Event {
+          @StructuredQueries.ColumnCheck(Date.ISO8601Representation.self)
+          let timestamp: Date
+          @StructuredQueries.ColumnCheck(Swift.String.self)
+          var title = ""
+
+          public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition, StructuredQueriesCore.PrimaryKeyedTableDefinition {
+            public typealias QueryValue = Event
+            public typealias PrimaryKey = Date.ISO8601Representation
+            @StructuredQueries._ColumnDefinition public var timestamp = StructuredQueriesCore._TableColumn<QueryValue, Date.ISO8601Representation>.for("timestamp", keyPath: \QueryValue.timestamp)
+            @StructuredQueries._PrimaryKeyDefault public var primaryKey = StructuredQueriesCore._TableColumn<QueryValue, Date.ISO8601Representation>.for("timestamp", keyPath: \QueryValue.timestamp)
+            @StructuredQueries._ColumnDefinition public var title = StructuredQueriesCore._TableColumn<QueryValue, Swift.String>.for("title", keyPath: \QueryValue.title, default: "")
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+              var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+              allColumns.append(contentsOf: QueryValue.columns.timestamp._allColumns)
+              allColumns.append(contentsOf: QueryValue.columns.title._allColumns)
+              return allColumns
+            }
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+              var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+              writableColumns.append(contentsOf: QueryValue.columns.timestamp._writableColumns)
+              writableColumns.append(contentsOf: QueryValue.columns.title._writableColumns)
+              return writableColumns
+            }
+            public var queryFragment: QueryFragment {
+              "\(self.timestamp), \(self.title)"
+            }
+          }
+
+          public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+            public typealias QueryValue = Event
+            public let allColumns: [any StructuredQueriesCore.QueryExpression]
+            public init(
+              timestamp: some StructuredQueriesCore.QueryExpression<Date.ISO8601Representation>,
+              title: some StructuredQueriesCore.QueryExpression<Swift.String> = Swift.String(queryOutput: "")
+            ) {
+              var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+              allColumns.append(contentsOf: timestamp._allColumns)
+              allColumns.append(contentsOf: title._allColumns)
+              self.allColumns = allColumns
+            }
+          }
+          struct Draft: StructuredQueriesCore.TableDraft, StructuredQueriesCore.PartialSelectStatement {
+            public typealias SourceTable = Event
+            @StructuredQueries.ColumnCheck(Date.ISO8601Representation.self) var timestamp: Date
+            @StructuredQueries.ColumnCheck(Swift.String.self)
+            var title = ""
+
+            public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition {
+              public typealias QueryValue = Draft
+              @StructuredQueries._ColumnDefinition public var timestamp = StructuredQueriesCore._TableColumn<QueryValue, Date.ISO8601Representation>.for("timestamp", keyPath: \QueryValue.timestamp)
+              @StructuredQueries._ColumnDefinition public var title = StructuredQueriesCore._TableColumn<QueryValue, Swift.String>.for("title", keyPath: \QueryValue.title, default: "")
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+                var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+                allColumns.append(contentsOf: QueryValue.columns.timestamp._allColumns)
+                allColumns.append(contentsOf: QueryValue.columns.title._allColumns)
+                return allColumns
+              }
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+                var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+                writableColumns.append(contentsOf: QueryValue.columns.timestamp._writableColumns)
+                writableColumns.append(contentsOf: QueryValue.columns.title._writableColumns)
+                return writableColumns
+              }
+              public var queryFragment: QueryFragment {
+                "\(self.timestamp), \(self.title)"
+              }
+            }
+
+            public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+              public typealias QueryValue = Draft
+              public let allColumns: [any StructuredQueriesCore.QueryExpression]
+              public init(
+                timestamp: some StructuredQueriesCore.QueryExpression<Date.ISO8601Representation>,
+                title: some StructuredQueriesCore.QueryExpression<Swift.String> = Swift.String(queryOutput: "")
+              ) {
+                var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+                allColumns.append(contentsOf: timestamp._allColumns)
+                allColumns.append(contentsOf: title._allColumns)
+                self.allColumns = allColumns
+              }
+            }
+
+            public typealias QueryValue = Self
+
+            public typealias From = Swift.Never
+
+            public nonisolated static var columns: TableColumns {
+              TableColumns()
+            }
+
+            public nonisolated static var _columnWidth: Swift.Int {
+              var columnWidth = 0
+              columnWidth += Date.ISO8601Representation._columnWidth
+              columnWidth += Swift.String._columnWidth
+              return columnWidth
+            }
+          }
+
+          public typealias QueryValue = Self
+
+          public typealias From = Swift.Never
+
+          public nonisolated static var columns: TableColumns {
+            TableColumns()
+          }
+
+          public nonisolated static var _columnWidth: Swift.Int {
+            var columnWidth = 0
+            columnWidth += Date.ISO8601Representation._columnWidth
+            columnWidth += Swift.String._columnWidth
+            return columnWidth
+          }
+
+          public nonisolated static var tableName: Swift.String {
+            "events"
+          }
+        }
+
+        nonisolated extension Draft {
+          nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let timestamp = try decoder.decode(Self.columns.timestamp)
+            let title = try decoder.decode(Self.columns.title)
+            guard let timestamp else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let title else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.timestamp = timestamp
+            self.title = title
+          }
+          nonisolated init(_ other: SourceTable) {
+            self.timestamp = other.timestamp
+            self.title = other.title
+          }
+        }
+
+        nonisolated extension Event: StructuredQueriesCore.Table, StructuredQueriesCore.PrimaryKeyedTable, StructuredQueriesCore.PartialSelectStatement {
+          public nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let timestamp = try decoder.decode(Self.columns.timestamp)
+            let title = try decoder.decode(Self.columns.title)
+            guard let timestamp else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let title else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.timestamp = timestamp
+            self.title = title
+          }
+        }
+        """#
+      }
+    }
+
+    @Test func nonLazyInitializablePrimaryKeyWithDefaultValue() {
+      assertMacro {
+        """
+        @Table
+        struct Item {
+          @Column(primaryKey: true, lazyInitializable: false)
+          var id: UUID = UUID()
+          var title = ""
+        }
+        """
+      } expansion: {
+        #"""
+        struct Item {
+          @StructuredQueries.ColumnCheck(UUID.self)
+          var id: UUID = UUID()
+          @StructuredQueries.ColumnCheck(Swift.String.self)
+          var title = ""
+
+          public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition, StructuredQueriesCore.PrimaryKeyedTableDefinition {
+            public typealias QueryValue = Item
+            public typealias PrimaryKey = UUID
+            @StructuredQueries._ColumnDefinition public var id = StructuredQueriesCore._TableColumn<QueryValue, UUID>.for("id", keyPath: \QueryValue.id, default: UUID())
+            @StructuredQueries._PrimaryKeyDefault public var primaryKey = StructuredQueriesCore._TableColumn<QueryValue, UUID>.for("id", keyPath: \QueryValue.id, default: UUID())
+            @StructuredQueries._ColumnDefinition public var title = StructuredQueriesCore._TableColumn<QueryValue, Swift.String>.for("title", keyPath: \QueryValue.title, default: "")
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+              var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+              allColumns.append(contentsOf: QueryValue.columns.id._allColumns)
+              allColumns.append(contentsOf: QueryValue.columns.title._allColumns)
+              return allColumns
+            }
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+              var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+              writableColumns.append(contentsOf: QueryValue.columns.id._writableColumns)
+              writableColumns.append(contentsOf: QueryValue.columns.title._writableColumns)
+              return writableColumns
+            }
+            public var queryFragment: QueryFragment {
+              "\(self.id), \(self.title)"
+            }
+          }
+
+          public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+            public typealias QueryValue = Item
+            public let allColumns: [any StructuredQueriesCore.QueryExpression]
+            public init(
+              id: some StructuredQueriesCore.QueryExpression<UUID> = UUID(queryOutput: UUID()),
+              title: some StructuredQueriesCore.QueryExpression<Swift.String> = Swift.String(queryOutput: "")
+            ) {
+              var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+              allColumns.append(contentsOf: id._allColumns)
+              allColumns.append(contentsOf: title._allColumns)
+              self.allColumns = allColumns
+            }
+          }
+          struct Draft: StructuredQueriesCore.TableDraft, StructuredQueriesCore.PartialSelectStatement {
+            public typealias SourceTable = Item
+            @StructuredQueries.ColumnCheck(UUID.self) var id: UUID = UUID()
+            @StructuredQueries.ColumnCheck(Swift.String.self)
+            var title = ""
+
+            public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition {
+              public typealias QueryValue = Draft
+              @StructuredQueries._ColumnDefinition public var id = StructuredQueriesCore._TableColumn<QueryValue, UUID>.for("id", keyPath: \QueryValue.id, default: UUID())
+              @StructuredQueries._ColumnDefinition public var title = StructuredQueriesCore._TableColumn<QueryValue, Swift.String>.for("title", keyPath: \QueryValue.title, default: "")
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+                var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+                allColumns.append(contentsOf: QueryValue.columns.id._allColumns)
+                allColumns.append(contentsOf: QueryValue.columns.title._allColumns)
+                return allColumns
+              }
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+                var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+                writableColumns.append(contentsOf: QueryValue.columns.id._writableColumns)
+                writableColumns.append(contentsOf: QueryValue.columns.title._writableColumns)
+                return writableColumns
+              }
+              public var queryFragment: QueryFragment {
+                "\(self.id), \(self.title)"
+              }
+            }
+
+            public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+              public typealias QueryValue = Draft
+              public let allColumns: [any StructuredQueriesCore.QueryExpression]
+              public init(
+                id: some StructuredQueriesCore.QueryExpression<UUID> = UUID(queryOutput: UUID()),
+                title: some StructuredQueriesCore.QueryExpression<Swift.String> = Swift.String(queryOutput: "")
+              ) {
+                var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+                allColumns.append(contentsOf: id._allColumns)
+                allColumns.append(contentsOf: title._allColumns)
+                self.allColumns = allColumns
+              }
+            }
+
+            public typealias QueryValue = Self
+
+            public typealias From = Swift.Never
+
+            public nonisolated static var columns: TableColumns {
+              TableColumns()
+            }
+
+            public nonisolated static var _columnWidth: Swift.Int {
+              var columnWidth = 0
+              columnWidth += UUID._columnWidth
+              columnWidth += Swift.String._columnWidth
+              return columnWidth
+            }
+          }
+
+          public typealias QueryValue = Self
+
+          public typealias From = Swift.Never
+
+          public nonisolated static var columns: TableColumns {
+            TableColumns()
+          }
+
+          public nonisolated static var _columnWidth: Swift.Int {
+            var columnWidth = 0
+            columnWidth += UUID._columnWidth
+            columnWidth += Swift.String._columnWidth
+            return columnWidth
+          }
+
+          public nonisolated static var tableName: Swift.String {
+            "items"
+          }
+        }
+
+        nonisolated extension Draft {
+          nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let id = try decoder.decode(Self.columns.id)
+            let title = try decoder.decode(Self.columns.title)
+            guard let id else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let title else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.id = id
+            self.title = title
+          }
+          nonisolated init(_ other: SourceTable) {
+            self.id = other.id
+            self.title = other.title
+          }
+        }
+
+        nonisolated extension Item: StructuredQueriesCore.Table, StructuredQueriesCore.PrimaryKeyedTable, StructuredQueriesCore.PartialSelectStatement {
+          public nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let id = try decoder.decode(Self.columns.id)
+            let title = try decoder.decode(Self.columns.title)
+            guard let id else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let title else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.id = id
+            self.title = title
+          }
+        }
+        """#
+      }
+    }
+
+    @Test func lazyInitializablePrimaryKeyTrue() {
+      assertMacro {
+        """
+        @Table("notes_private")
+        struct NotePrivate: Sendable {
+          @Column(primaryKey: true, lazyInitializable: true) let noteID: Note.ID
+          public var isPinned = false
+        }
+        """
+      } expansion: {
+        #"""
+        struct NotePrivate: Sendable {
+          @StructuredQueries.ColumnCheck(Note.ID.self) let noteID: Note.ID
+          @StructuredQueries.ColumnCheck(Swift.Bool.self)
+          public var isPinned = false
+
+          public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition, StructuredQueriesCore.PrimaryKeyedTableDefinition {
+            public typealias QueryValue = NotePrivate
+            public typealias PrimaryKey = Note.ID
+            @StructuredQueries._ColumnDefinition public var noteID = StructuredQueriesCore._TableColumn<QueryValue, Note.ID>.for("noteID", keyPath: \QueryValue.noteID)
+            @StructuredQueries._PrimaryKeyDefault public var primaryKey = StructuredQueriesCore._TableColumn<QueryValue, Note.ID>.for("noteID", keyPath: \QueryValue.noteID)
+            @StructuredQueries._ColumnDefinition public var isPinned = StructuredQueriesCore._TableColumn<QueryValue, Swift.Bool>.for("isPinned", keyPath: \QueryValue.isPinned, default: false)
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+              var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+              allColumns.append(contentsOf: QueryValue.columns.noteID._allColumns)
+              allColumns.append(contentsOf: QueryValue.columns.isPinned._allColumns)
+              return allColumns
+            }
+            #if compiler(>=6.4)
+            @_optimize(none)
+            #endif
+            public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+              var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+              writableColumns.append(contentsOf: QueryValue.columns.noteID._writableColumns)
+              writableColumns.append(contentsOf: QueryValue.columns.isPinned._writableColumns)
+              return writableColumns
+            }
+            public var queryFragment: QueryFragment {
+              "\(self.noteID), \(self.isPinned)"
+            }
+          }
+
+          public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+            public typealias QueryValue = NotePrivate
+            public let allColumns: [any StructuredQueriesCore.QueryExpression]
+            public init(
+              noteID: some StructuredQueriesCore.QueryExpression<Note.ID>,
+              isPinned: some StructuredQueriesCore.QueryExpression<Swift.Bool> = Swift.Bool(queryOutput: false)
+            ) {
+              var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+              allColumns.append(contentsOf: noteID._allColumns)
+              allColumns.append(contentsOf: isPinned._allColumns)
+              self.allColumns = allColumns
+            }
+          }
+          struct Draft: StructuredQueriesCore.TableDraft, StructuredQueriesCore.PartialSelectStatement {
+            public typealias SourceTable = NotePrivate
+            @StructuredQueries.ColumnCheck(Note.ID?.self) var noteID: Note.ID?
+            @StructuredQueries.ColumnCheck(Swift.Bool.self)
+            public var isPinned = false
+
+            public nonisolated struct TableColumns: StructuredQueriesCore.TableDefinition {
+              public typealias QueryValue = Draft
+              @StructuredQueries._ColumnDefinition public var noteID = StructuredQueriesCore._TableColumn<QueryValue, Note.ID?>.for("noteID", keyPath: \QueryValue.noteID, default: nil)
+              @StructuredQueries._ColumnDefinition public var isPinned = StructuredQueriesCore._TableColumn<QueryValue, Swift.Bool>.for("isPinned", keyPath: \QueryValue.isPinned, default: false)
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var allColumns: [any StructuredQueriesCore.TableColumnExpression] {
+                var allColumns: [any StructuredQueriesCore.TableColumnExpression] = []
+                allColumns.append(contentsOf: QueryValue.columns.noteID._allColumns)
+                allColumns.append(contentsOf: QueryValue.columns.isPinned._allColumns)
+                return allColumns
+              }
+              #if compiler(>=6.4)
+              @_optimize(none)
+              #endif
+              public static var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] {
+                var writableColumns: [any StructuredQueriesCore.WritableTableColumnExpression] = []
+                writableColumns.append(contentsOf: QueryValue.columns.noteID._writableColumns)
+                writableColumns.append(contentsOf: QueryValue.columns.isPinned._writableColumns)
+                return writableColumns
+              }
+              public var queryFragment: QueryFragment {
+                "\(self.noteID), \(self.isPinned)"
+              }
+            }
+
+            public nonisolated struct Selection: StructuredQueriesCore.TableExpression {
+              public typealias QueryValue = Draft
+              public let allColumns: [any StructuredQueriesCore.QueryExpression]
+              public init(
+                noteID: some StructuredQueriesCore.QueryExpression<Note.ID?> = Optional<Note.ID>(queryOutput: nil),
+                isPinned: some StructuredQueriesCore.QueryExpression<Swift.Bool> = Swift.Bool(queryOutput: false)
+              ) {
+                var allColumns: [any StructuredQueriesCore.QueryExpression] = []
+                allColumns.append(contentsOf: noteID._allColumns)
+                allColumns.append(contentsOf: isPinned._allColumns)
+                self.allColumns = allColumns
+              }
+            }
+
+            public typealias QueryValue = Self
+
+            public typealias From = Swift.Never
+
+            public nonisolated static var columns: TableColumns {
+              TableColumns()
+            }
+
+            public nonisolated static var _columnWidth: Swift.Int {
+              var columnWidth = 0
+              columnWidth += Optional<Note.ID>._columnWidth
+              columnWidth += Swift.Bool._columnWidth
+              return columnWidth
+            }
+          }
+
+          public typealias QueryValue = Self
+
+          public typealias From = Swift.Never
+
+          public nonisolated static var columns: TableColumns {
+            TableColumns()
+          }
+
+          public nonisolated static var _columnWidth: Swift.Int {
+            var columnWidth = 0
+            columnWidth += Note.ID._columnWidth
+            columnWidth += Swift.Bool._columnWidth
+            return columnWidth
+          }
+
+          public nonisolated static var tableName: Swift.String {
+            "notes_private"
+          }
+        }
+
+        nonisolated extension Draft {
+          nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            self.noteID = try decoder.decode(Self.columns.noteID)
+            let isPinned = try decoder.decode(Self.columns.isPinned)
+            guard let isPinned else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.isPinned = isPinned
+          }
+          nonisolated init(_ other: SourceTable) {
+            self.noteID = other.noteID
+            self.isPinned = other.isPinned
+          }
+        }
+
+        nonisolated extension NotePrivate: StructuredQueriesCore.Table, StructuredQueriesCore.PrimaryKeyedTable, StructuredQueriesCore.PartialSelectStatement {
+          public nonisolated init(decoder: inout some StructuredQueriesCore.QueryDecoder) throws {
+            let noteID = try decoder.decode(Self.columns.noteID)
+            let isPinned = try decoder.decode(Self.columns.isPinned)
+            guard let noteID else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            guard let isPinned else {
+              throw StructuredQueriesCore.QueryDecodingError.missingRequiredColumn
+            }
+            self.noteID = noteID
+            self.isPinned = isPinned
+          }
+        }
+        """#
+      }
+    }
+
     #if LazyInitializableByDefault
       @Test func lazyInitializableHint() {
         assertMacro([
