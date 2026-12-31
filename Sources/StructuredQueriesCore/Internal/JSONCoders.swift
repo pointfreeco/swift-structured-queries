@@ -16,6 +16,8 @@ package let jsonEncoder: JSONEncoder = {
   }
   #if DEBUG
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+  #else
+    encoder.outputFormatting = [.sortedKeys]
   #endif
   return encoder
 }()
