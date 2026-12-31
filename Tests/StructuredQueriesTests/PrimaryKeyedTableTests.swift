@@ -364,11 +364,100 @@ extension SnapshotTests {
       }
     }
 
+    @Test func nonLazyInitializablePrimaryKeyDraft() throws {
+      try database.execute(
+        #sql(
+          """
+          CREATE TABLE "notes_private" (
+            "noteID" INTEGER PRIMARY KEY NOT NULL,
+            "isPinned" INTEGER NOT NULL DEFAULT 0
+          )
+          """
+        )
+      )
+      let draft = NotePrivate.Draft(noteID: 42, isPinned: true)
+      let noteID: Int = draft.noteID
+      #expect(noteID == 42)
+
+      assertQuery(
+        NotePrivate.insert { draft }
+          .returning(\.self)
+      ) {
+        """
+        INSERT INTO "notes_private"
+        ("noteID", "isPinned")
+        VALUES
+        (42, 1)
+        RETURNING "noteID", "isPinned"
+        """
+      } results: {
+        """
+        ┌──────────────────┐
+        │ NotePrivate(     │
+        │   noteID: 42,    │
+        │   isPinned: true │
+        │ )                │
+        └──────────────────┘
+        """
+      }
+
+      var updatedDraft = NotePrivate.Draft(NotePrivate(noteID: 42, isPinned: true))
+      updatedDraft.isPinned = false
+      assertQuery(
+        NotePrivate.upsert { updatedDraft }
+          .returning(\.self)
+      ) {
+        """
+        INSERT INTO "notes_private"
+        ("noteID", "isPinned")
+        VALUES
+        (42, 0)
+        ON CONFLICT ("noteID")
+        DO UPDATE SET "isPinned" = "excluded"."isPinned"
+        RETURNING "noteID", "isPinned"
+        """
+      } results: {
+        """
+        ┌───────────────────┐
+        │ NotePrivate(      │
+        │   noteID: 42,     │
+        │   isPinned: false │
+        │ )                 │
+        └───────────────────┘
+        """
+      }
+
+      assertQuery(
+        NotePrivate.Draft.find(42)
+      ) {
+        """
+        SELECT "notes_private"."noteID", "notes_private"."isPinned"
+        FROM "notes_private"
+        WHERE (("notes_private"."noteID") IN ((42)))
+        """
+      } results: {
+        """
+        ┌────────────────────┐
+        │ NotePrivate.Draft( │
+        │   noteID: 42,      │
+        │   isPinned: false  │
+        │ )                  │
+        └────────────────────┘
+        """
+      }
+    }
+
     @Test func joinWith() {
       // RemindersList.join(Reminder.all, with: \.remindersListID)
       // Reminder.join(RemindersList.all, with: \.remindersListID)
     }
   }
+}
+
+@Table("notes_private")
+private struct NotePrivate: Sendable {
+  @Column(primaryKey: true, lazyInitializable: false) let noteID: Int
+  var isPinned = false
 }
 
 @Table

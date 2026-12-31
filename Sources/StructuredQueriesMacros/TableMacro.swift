@@ -927,6 +927,7 @@ extension TableMacro: MemberMacro {
             isLazyInitializable
             ?? (lazyInitializableByDefault && defaultValue == nil)
           if let primaryKey, primaryKey.identifier == identifier {
+            let isLazyInitializablePrimaryKey = isLazyInitializable ?? true
             var property = property
             for attributeIndex in property.attributes.indices {
               guard
@@ -944,7 +945,10 @@ extension TableMacro: MemberMacro {
                 defer { arguments[argumentIndex] = argument }
                 switch argument.label?.text {
                 case "as":
-                  if var expression = argument.expression.as(MemberAccessExprSyntax.self) {
+                  if isLazyInitializablePrimaryKey,
+                    binding.typeAnnotation?.type.isOptionalType != true,
+                    var expression = argument.expression.as(MemberAccessExprSyntax.self)
+                  {
                     expression.base = "Optional<\(expression.base)>"
                     argument.expression = ExprSyntax(expression)
                   }
@@ -980,10 +984,12 @@ extension TableMacro: MemberMacro {
             }
             property = property.trimmed
             var binding = binding
-            if let type = binding.typeAnnotation?.type.asOptionalType() {
-              binding.typeAnnotation?.type = type
-            } else if let value = binding.initializer?.value {
-              binding.initializer?.value = "Optional(\(value.trimmed))"
+            if isLazyInitializablePrimaryKey {
+              if let type = binding.typeAnnotation?.type.asOptionalType() {
+                binding.typeAnnotation?.type = type
+              } else if let value = binding.initializer?.value {
+                binding.initializer?.value = "Optional(\(value.trimmed))"
+              }
             }
             property.bindings = [binding]
             draftProperties.append(
